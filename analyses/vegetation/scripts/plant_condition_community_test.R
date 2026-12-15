@@ -112,6 +112,7 @@ anova_to_tibble <- function(x, analysis_name, test_type) {
 get_sample_metadata <- function(ps_object) {
   meta <- data.frame(sample_data(ps_object))
   meta$SampleID <- rownames(meta)
+  meta <- tibble::as_tibble(meta)
   
   site_col <- find_col(
     meta,
@@ -217,6 +218,7 @@ load_plant_condition <- function() {
 }
 
 prepare_plant_condition <- function(plant_df) {
+  plant_df <- tibble::as_tibble(plant_df)
   
   site_col <- find_col(
     plant_df,
