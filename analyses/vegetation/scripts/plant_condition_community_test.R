@@ -284,11 +284,7 @@ prepare_plant_condition <- function(plant_df) {
   cat("PLANT-CONDITION TABLE CHECK\n")
   cat("========================================\n")
   
-  print(
-    plant_clean %>%
-      count(Site, Treatment, name = "n_plots"),
-    n = Inf
-  )
+  print(as.data.frame(dplyr::count(plant_clean, Site, Treatment, name = "n_plots")), row.names = FALSE)
   
   plant_clean
 }
@@ -370,7 +366,7 @@ run_M6_plant_condition <- function(ps_object,
       name = "n_samples"
     )
   
-  print(group_counts, n = Inf)
+  print(as.data.frame(group_counts), row.names = FALSE)
   
   bray <- vegan::vegdist(
     comm,
@@ -590,22 +586,22 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
 cat("\n========================================\n")
 cat("M6 GROUP COUNTS\n")
 cat("========================================\n")
-print(M6_group_counts, n = Inf, width = Inf)
+print(as.data.frame(M6_group_counts), row.names = FALSE)
 
 cat("\n========================================\n")
 cat("M6 PERMANOVA SEQUENTIAL\n")
 cat("========================================\n")
-print(M6_permanova_sequential, n = Inf, width = Inf)
+print(as.data.frame(M6_permanova_sequential), row.names = FALSE)
 
 cat("\n========================================\n")
 cat("M6 PERMANOVA MARGINAL + BH\n")
 cat("========================================\n")
-print(M6_permanova_marginal, n = Inf, width = Inf)
+print(as.data.frame(M6_permanova_marginal), row.names = FALSE)
 
 cat("\n========================================\n")
 cat("M6 PERMDISP TREATMENT\n")
 cat("========================================\n")
-print(M6_dispersion_treatment, n = Inf, width = Inf)
+print(as.data.frame(M6_dispersion_treatment), row.names = FALSE)
 
 cat("\nDONE. M6 plant-condition community tables saved in:\n")
 cat("plant_condition_integration_outputs/\n")
