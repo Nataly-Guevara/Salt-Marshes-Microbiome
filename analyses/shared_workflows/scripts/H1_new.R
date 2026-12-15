@@ -2617,7 +2617,7 @@ print(
 
 
 # ============================================================
-# 7. MODEL FUNCTION — FINAL MANUSCRIPT H1 (Table S12a)
+# 7. H1 — MIXED-EFFECTS MODEL FOR DISTANCE TO NATURAL
 # Site is a random intercept; ecological condition is fixed.
 # BH correction is applied once to all six contrasts per marker.
 # ============================================================
