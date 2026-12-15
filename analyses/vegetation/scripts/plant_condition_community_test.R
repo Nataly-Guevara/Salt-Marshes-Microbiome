@@ -194,11 +194,12 @@ load_plant_condition <- function() {
   }
   
   candidate_files <- c(
+    "analyses/vegetation/outputs/M6_plant_condition_BESE_BARE_plot_level.csv",
+    "M6_plant_condition_BESE_BARE_plot_level.csv",
     "plant_condition.csv",
     "plant_condition_for_microbiome.csv",
     "vegetation_outputs/plant_condition.csv",
-    "vegetation_outputs/plant_condition_for_microbiome.csv",
-    "plant_condition_integration_outputs/Sx_M6_plant_condition_cleaned.csv"
+    "vegetation_outputs/plant_condition_for_microbiome.csv"
   )
   
   existing <- candidate_files[file.exists(candidate_files)]
@@ -244,6 +245,7 @@ prepare_plant_condition <- function(plant_df) {
   green_col <- find_col(
     plant_df,
     c(
+      "GREEN_pct",
       "Green_foliage",
       "green_foliage",
       "GREEN_foliage",
@@ -265,14 +267,16 @@ prepare_plant_condition <- function(plant_df) {
     ) %>%
     filter(
       Treatment %in% c("BESE", "BARE")
-    ) %>%
-    mutate(
-      Green_foliage = if_else(
-        Green_foliage <= 1,
-        Green_foliage * 100,
-        Green_foliage
-      )
     )
+
+  # Input is foliage percentage (0–100), not a fraction.
+  # Never infer units from magnitude: 1 means 1%, not 100%.
+  if (any(!is.na(plant_clean$Green_foliage) &
+          (!is.finite(plant_clean$Green_foliage) |
+           plant_clean$Green_foliage < 0 |
+           plant_clean$Green_foliage > 100))) {
+    stop("Green foliage must be supplied as percentages between 0 and 100.")
+  }
   
   cat("\n========================================\n")
   cat("PLANT-CONDITION TABLE CHECK\n")
@@ -544,7 +548,7 @@ if (requireNamespace("openxlsx", quietly = TRUE)) {
       Note = c(
         "R3.4 / M6 plant-condition community test.",
         "Analysis restricted to BESE and BARE rhizosphere samples.",
-        "Green foliage was used as the primary visible plant-condition variable.",
+        "Green foliage was used as the primary visible plant-condition variable (percent, 0–100; no value-dependent rescaling).",
         "PERMANOVA tested Bray-Curtis rhizosphere community composition as a function of Site, Treatment and Green foliage.",
         "Permutations were restricted within Site.",
         "The key reviewer-relevant test is the marginal Green_z term after accounting for Site and Treatment.",
