@@ -2234,7 +2234,7 @@ suppressPackageStartupMessages({
   library(vegan)
   library(dplyr)
   library(tibble)
-  library(car)
+  library(lmerTest)
   library(emmeans)
 })
 
@@ -2617,229 +2617,78 @@ print(
 
 
 # ============================================================
-# 7. MODEL FUNCTION
-#
-# Retain Site × Treatment initially because we need to test
-# whether the ecological-condition pattern differs by Site.
+# 7. MODEL FUNCTION — FINAL MANUSCRIPT H1 (Table S12a)
+# Site is a random intercept; ecological condition is fixed.
+# BH correction is applied once to all six contrasts per marker.
 # ============================================================
 
 run_distance_model <- function(distance_object, kingdom) {
-  
   dat <- distance_object$data
-  
-  
-  mod <- lm(
-    Distance_to_Natural ~ Site * Treatment,
-    data = dat
+  dat$Ecological_condition <- factor(
+    as.character(dat$Treatment),
+    levels = c("NATURAL", "BESE", "BARE", "DEGRADED"),
+    labels = c("Natural", "BESE", "BARE", "Degraded")
   )
-  
-  
-  # ----------------------------------------------------------
-  # Type II ANOVA
-  # ----------------------------------------------------------
-  
-  anova_result <- car::Anova(
-    mod,
-    type = 2
+  stopifnot(!anyNA(dat$Ecological_condition), !anyNA(dat$Site))
+
+  mod <- lmerTest::lmer(
+    Distance_to_Natural ~ Ecological_condition + (1 | Site),
+    data = dat,
+    REML = TRUE
   )
-  
-  
-  cat("\n========================================\n")
-  cat(
-    kingdom,
-    "— TYPE II ANOVA\n"
-  )
-  cat("========================================\n")
-  
-  print(
-    anova_result
-  )
-  
-  
-  # ----------------------------------------------------------
-  # Estimated marginal means
-  #
-  # Equal weighting across sites
-  # ----------------------------------------------------------
-  
-  emm <- emmeans(
-    mod,
-    ~ Treatment,
-    weights = "equal"
-  )
-  
-  
-  cat("\n========================================\n")
-  cat(
-    kingdom,
-    "— ESTIMATED MARGINAL MEANS\n"
-  )
-  cat("========================================\n")
-  
-  print(
-    summary(
-      emm,
-      infer = TRUE
-    )
-  )
-  
-  
-  # ==========================================================
-  # 8A. PRIMARY RECOVERY CONTRASTS
-  #
-  # Negative estimate:
-  # first group is CLOSER to Natural than second group
-  # ==========================================================
-  
-  recovery_contrasts <- contrast(
+  anova_result <- anova(mod, ddf = "Satterthwaite")
+  singular_fit <- lme4::isSingular(mod)
+  print(summary(mod))
+  print(anova_result)
+  cat(kingdom, "— singular fit:", singular_fit, "\n")
+
+  # As in the archived analysis, use emmeans' default lmer df method.
+  # Its selected method is printed and recorded in the summaries.
+  emm <- emmeans::emmeans(mod, ~ Ecological_condition)
+  stopifnot(identical(as.character(as.data.frame(emm)$Ecological_condition),
+                      c("Natural", "BESE", "BARE", "Degraded")))
+  emm_results <- as.data.frame(summary(emm, infer = c(TRUE, FALSE)))
+  print(emm)
+
+  # Negative estimate = first condition closer to Natural.
+  # The six contrasts constitute ONE multiplicity family per marker.
+  all_contrasts <- emmeans::contrast(
     emm,
-    
     method = list(
-      
-      "BESE - Degraded" =
-        c(
-          0,
-          1,
-          0,
-          -1
-        ),
-      
-      "BARE - Degraded" =
-        c(
-          0,
-          0,
-          1,
-          -1
-        ),
-      
-      "BESE - BARE" =
-        c(
-          0,
-          1,
-          -1,
-          0
-        )
-      
+      "Natural - Degraded" = c(1, 0, 0, -1),
+      "Natural - BESE"     = c(1, -1, 0, 0),
+      "Natural - BARE"     = c(1, 0, -1, 0),
+      "BESE - Degraded"    = c(0, 1, 0, -1),
+      "BARE - Degraded"    = c(0, 0, 1, -1),
+      "BESE - BARE"        = c(0, 1, -1, 0)
     ),
-    
-    adjust = "holm"
+    adjust = "BH"
   )
-  
-  
-  recovery_results <- as.data.frame(
-    summary(
-      recovery_contrasts,
-      infer = TRUE
-    )
-  )
-  
-  
-  cat("\n========================================\n")
-  cat(
-    kingdom,
-    "— PRIMARY RECOVERY CONTRASTS\n"
-  )
-  cat("Holm-adjusted p-values\n")
-  cat("Negative estimate = first group closer to Natural\n")
-  cat("========================================\n")
-  
-  print(
-    recovery_results
-  )
-  
-  
-  # ==========================================================
-  # 8B. DISTANCE FROM NATURAL BASELINE
-  #
-  # These tell us whether each ecological condition remains
-  # farther from Natural than Natural samples are from one
-  # another.
-  #
-  # NOTE:
-  # non-significance does NOT establish equivalence/recovery.
-  # ==========================================================
-  
-  natural_contrasts <- contrast(
-    emm,
-    
-    method = list(
-      
-      "Natural - BESE" =
-        c(
-          1,
-          -1,
-          0,
-          0
-        ),
-      
-      "Natural - BARE" =
-        c(
-          1,
-          0,
-          -1,
-          0
-        ),
-      
-      "Natural - Degraded" =
-        c(
-          1,
-          0,
-          0,
-          -1
-        )
-      
-    ),
-    
-    adjust = "holm"
-  )
-  
-  
-  natural_results <- as.data.frame(
-    summary(
-      natural_contrasts,
-      infer = TRUE
-    )
-  )
-  
-  
-  cat("\n========================================\n")
-  cat(
-    kingdom,
-    "— NATURAL BASELINE CONTRASTS\n"
-  )
-  cat("Holm-adjusted p-values\n")
-  cat("========================================\n")
-  
-  print(
-    natural_results
-  )
-  
-  
-  # ----------------------------------------------------------
-  # Site-specific EMMs — SAVE for audit/supplement
-  # ----------------------------------------------------------
-  
-  site_emm <- emmeans(
-    mod,
-    ~ Treatment | Site
-  )
-  
-  site_pairs <- pairs(
-    site_emm,
-    adjust = "tukey"
-  )
-  
-  
+  # Save unadjusted p-values for transparency and retain the BH-adjusted
+  # p.value column. No adjustment is recomputed after subsetting.
+  all_results <- as.data.frame(summary(all_contrasts, infer = c(FALSE, TRUE)))
+  raw_results <- as.data.frame(summary(all_contrasts, adjust = "none"))
+  stopifnot(nrow(all_results) == 6L,
+            identical(as.character(all_results$contrast),
+                      as.character(raw_results$contrast)))
+  all_results$p_raw <- raw_results$p.value
+  stopifnot(isTRUE(all.equal(all_results$p.value,
+                            p.adjust(all_results$p_raw, method = "BH"))))
+  recovery_results <- all_results[4:6, , drop = FALSE]
+  natural_results <- all_results[1:3, , drop = FALSE]
+  cat(kingdom, "— all six contrasts (BH-adjusted p-values)\n")
+  print(all_contrasts)
+
   list(
     model = mod,
     anova = anova_result,
+    singular_fit = singular_fit,
     emm = emm,
-    recovery_contrasts = recovery_contrasts,
+    emm_results = emm_results,
+    all_contrasts = all_contrasts,
+    all_results = all_results,
     recovery_results = recovery_results,
-    natural_contrasts = natural_contrasts,
-    natural_results = natural_results,
-    site_emm = site_emm,
-    site_pairs = site_pairs
+    natural_results = natural_results
   )
 }
 
@@ -2959,39 +2808,32 @@ write.csv(
 
 
 # ============================================================
-# 15. SAVE SITE-SPECIFIC RESULTS FOR SUPPLEMENT / AUDIT
+# 15. SAVE FINAL MODEL ESTIMATES AND ALL SIX CONTRASTS
+# The former Site-specific fixed-effect EMMs are not part of
+# the manuscript random-intercept model.
 # ============================================================
 
+for (marker in c("Bacteria", "Fungi")) {
+  fit <- if (marker == "Bacteria") model_bac else model_fun
+  prefix <- paste0("outputs/H1_beta/distance_to_Natural/H1_",
+                   tolower(marker))
+  write.csv(as.data.frame(fit$anova),
+            paste0(prefix, "_model_ANOVA.csv"))
+  capture.output(summary(fit$model), print(fit$emm),
+                 print(fit$all_contrasts), cat("Singular fit:", fit$singular_fit),
+                 file = paste0(prefix, "_model_summary.txt"))
+}
+
 write.csv(
-  as.data.frame(
-    model_bac$site_emm
-  ),
-  "outputs/H1_beta/distance_to_Natural/H1_bacteria_site_EMMs.csv",
+  bind_rows(mutate(model_bac$emm_results, Kingdom = "Bacteria"),
+            mutate(model_fun$emm_results, Kingdom = "Fungi")),
+  "tables/H1_beta/H1_distance_to_Natural_EMMs.csv",
   row.names = FALSE
 )
-
 write.csv(
-  as.data.frame(
-    model_fun$site_emm
-  ),
-  "outputs/H1_beta/distance_to_Natural/H1_fungi_site_EMMs.csv",
-  row.names = FALSE
-)
-
-
-write.csv(
-  as.data.frame(
-    model_bac$site_pairs
-  ),
-  "outputs/H1_beta/distance_to_Natural/H1_bacteria_site_pairwise.csv",
-  row.names = FALSE
-)
-
-write.csv(
-  as.data.frame(
-    model_fun$site_pairs
-  ),
-  "outputs/H1_beta/distance_to_Natural/H1_fungi_site_pairwise.csv",
+  bind_rows(mutate(model_bac$all_results, Kingdom = "Bacteria"),
+            mutate(model_fun$all_results, Kingdom = "Fungi")),
+  "tables/H1_beta/H1_distance_to_Natural_all_contrasts_BH.csv",
   row.names = FALSE
 )
 
