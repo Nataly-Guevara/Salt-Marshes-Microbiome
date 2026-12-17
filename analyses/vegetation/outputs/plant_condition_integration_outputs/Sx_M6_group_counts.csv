@@ -1,0 +1,13 @@
+Community,Site,Treatment,n_samples
+Prokaryotic,ACP,BARE,5
+Prokaryotic,ACP,BESE,5
+Prokaryotic,BASS,BARE,5
+Prokaryotic,BASS,BESE,5
+Prokaryotic,TRUG,BARE,5
+Prokaryotic,TRUG,BESE,5
+Fungal,ACP,BARE,5
+Fungal,ACP,BESE,4
+Fungal,BASS,BARE,4
+Fungal,BASS,BESE,4
+Fungal,TRUG,BARE,5
+Fungal,TRUG,BESE,4
