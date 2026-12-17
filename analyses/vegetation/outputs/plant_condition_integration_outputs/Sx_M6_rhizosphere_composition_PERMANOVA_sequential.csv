@@ -1,0 +1,7 @@
+Analysis,Test_type,Term,Df,SumOfSqs,R2,F,Pr(>F)
+M6 Prokaryotic,sequential_terms,Model,4,4.654682112974289,0.41718043101309993,4.473730520689633,0.1194
+M6 Prokaryotic,sequential_terms,Residual,25,6.502797401754265,0.5828195689869006,NA,NA
+M6 Prokaryotic,sequential_terms,Total,29,11.157479514728548,1,NA,NA
+M6 Fungal,sequential_terms,Model,4,3.0604477175237697,0.3089537363624005,2.3471758712137696,0.0671
+M6 Fungal,sequential_terms,Residual,21,6.845396935974403,0.6910462636375992,NA,NA
+M6 Fungal,sequential_terms,Total,25,9.905844653498175,1,NA,NA
